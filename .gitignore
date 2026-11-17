@@ -6,17 +6,31 @@ node_modules/
 
 # builds
 client/dist/
+dist/
 *.tsbuildinfo
+.vite/
+coverage/
+
+# leftovers from the old Next.js version
+.next/
+next-env.d.ts
 
 # env files (copy .env.example to .env.local)
 .env*
 !.env.example
 
 # logs
+*.log
 npm-debug.log*
 
-# misc
+# editors and OS
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# misc
 *.pem
 
 # Android app: generated pages and signing keys (never commit a release keystore)
