@@ -242,6 +242,23 @@ Run these from the repo root.
 
 ## Deploying
 
+Hackcrew runs on **Vercel** (website and API together, no server to keep awake) or as a single Node service on **Render**, Railway or any host. Both need a MongoDB that the host can reach, such as a free MongoDB Atlas cluster.
+
+### Vercel
+
+1. In MongoDB Atlas, create a free cluster in **Mumbai (aws ap-south-1)**, a database user, and allow `0.0.0.0/0` under **Network Access** (Vercel has no fixed IP addresses). Copy the connection string.
+2. On [vercel.com](https://vercel.com), **Add New → Project** and import the GitHub repository. Leave the build settings alone: `vercel.json` sets them (`npm ci`, then `npm run vercel-build`).
+3. Under **Environment Variables**, set `MONGODB_URI`, `SESSION_SECRET` (`openssl rand -base64 32`), `CRON_SECRET` (any long random string), `BREVO_API_KEY` and `EMAIL_FROM`, and, for Google sign-in, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. `APP_URL` is optional: it defaults to the project's production address (`https://<project>.vercel.app`); set it if you add your own domain.
+4. Deploy. Then register `https://<your address>/api/auth/google/callback` with Google, and rebuild the Android app with `HACKCREW_URL` set to the same address.
+
+How it runs there: `npm run vercel-build` builds the site and bundles the Express app into one function (`server/scripts/build-vercel.mjs`, output in `.vercel/output`). Vercel serves the site from its CDN and runs the function for every `/api` request, in the `bom1` (Mumbai) region by default; set `VERCEL_FUNCTION_REGION` to put it next to a database elsewhere. Reminder emails are sent by a Vercel Cron job every day at 08:00 India time (once a day is the free plan's limit; reminders are days apart, so that is enough), which calls `/api/cron/reminders` with `CRON_SECRET`. For more frequent checks, add an outside scheduler such as cron-job.org with the `curl` command below.
+
+Differences from a normal server: there is no background timer (the cron job replaces it), and the overall API limit is counted separately by each running copy of the function. The sign-in, sign-up and email limits are stored in MongoDB, so they apply in full. The free Hobby plan is for personal, non-commercial projects.
+
+To check the Vercel build locally, run `npm run vercel-build` and look in `.vercel/output`.
+
+### Render or another Node host
+
 ```bash
 npm run build
 npm start
@@ -254,7 +271,7 @@ Express serves both the API and the built React app from one port, so the app de
 - With Atlas, allow the host's outgoing IP addresses under **Network Access** (or `0.0.0.0/0` if the host has no fixed IP).
 - Register `<APP_URL>/api/auth/google/callback` with Google if you use Google sign-in.
 - Set `BREVO_API_KEY` (or `RESEND_API_KEY`) and `EMAIL_FROM` so verification, reset, invite and reminder emails are delivered.
-- Reminder emails are checked every 15 minutes while the server is running. If your host puts the server to sleep, also set `CRON_SECRET` and have a scheduled job (for example the host's cron feature or GitHub Actions) call this every 15 minutes:
+- Reminder emails are checked every 15 minutes while the server is running. If your host puts the server to sleep, also set `CRON_SECRET` and have a scheduled job (for example cron-job.org, the host's cron feature or GitHub Actions) call this every 15 minutes (`GET` works too):
 
   ```bash
   curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://your-app.example.com/api/cron/reminders
@@ -370,8 +387,11 @@ mobile/
   assets/                   Icon and splash sources, and generate.sh to render them
   android/                  The Android Studio project (Capacitor), including signing for Play
 server/
+  scripts/build-vercel.mjs  Packages the site and the API for Vercel (npm run vercel-build)
   src/
-    index.ts                Express app, error handling, serves client/dist in production
+    app.ts                  Express app, error handling, serves client/dist in production
+    index.ts                Starts the server, the reminder timer and the username backfill
+    vercel.ts               Entry point on Vercel: the same app as one serverless function
     env.ts                  Loads .env.local and exposes settings
     db.ts                   MongoDB connection and indexes
     models.ts               Document types and request validation

@@ -36,6 +36,7 @@
         "MONGODB_URI=mongodb://127.0.0.1:27018",
         "MONGODB_DB=hacktrack_test",
         "APP_URL=http://localhost:5190",
+        "SESSION_SECRET=prod-test-only-secret-not-for-real-use-0123456789",
         "EMAIL_TRANSPORT=log",
         "REMINDER_INTERVAL_MINUTES=0",
         "node_modules/.bin/tsx",

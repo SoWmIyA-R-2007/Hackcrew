@@ -25,8 +25,12 @@ export const env = {
   // Hosts set PORT in production; in development the API keeps its own port so it never collides with Vite
   port: Number(isProduction ? process.env.PORT : process.env.API_PORT) || 4000,
   isProduction,
-  // Public URL of the app (the Vite dev server in development); used for the Google redirect URI
-  appUrl: (process.env.APP_URL || 'http://localhost:5173').replace(/\/$/, ''),
+  // Public URL of the app (the Vite dev server in development); used for links in emails and the Google redirect
+  // URI. On Vercel it defaults to the project's production address
+  appUrl: (
+    process.env.APP_URL ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:5173')
+  ).replace(/\/$/, ''),
   mongoUri: process.env.MONGODB_URI,
   mongoDb: process.env.MONGODB_DB || 'hacktrack',
   sessionSecret: process.env.SESSION_SECRET,

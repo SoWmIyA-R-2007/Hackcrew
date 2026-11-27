@@ -15,6 +15,9 @@ coverage/
 .next/
 next-env.d.ts
 
+# Vercel build output (npm run vercel-build)
+.vercel/
+
 # env files (copy .env.example to .env.local)
 .env*
 !.env.example

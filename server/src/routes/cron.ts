@@ -13,7 +13,12 @@ function authorized(header: string | undefined) {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-cronRouter.post('/reminders', async (req, res) => {
+// POST from any scheduler (cron-job.org, GitHub Actions); GET is how Vercel Cron calls it, with the same secret
+cronRouter.all('/reminders', async (req, res) => {
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    res.status(405).json({ error: 'Method not allowed' });
+    return;
+  }
   if (!authorized(req.headers.authorization)) {
     res.status(401).json({ error: 'Unauthorized' });
     return;
